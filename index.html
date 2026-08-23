@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Realizar un Pedido</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f4f6f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .avatar {
+            background-color: #0066ff;
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 18px;
+            margin: 0 auto 15px auto;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 22px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #444;
+            margin-bottom: 5px;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: #0066ff;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #0066ff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background-color: #0052cc;
+        }
+
+        .alert {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .alert-error {
+            background-color: #fce8e6;
+            color: #d93025;
+            border: 1px solid #fad2cf;
+        }
+
+        .alert-success {
+            background-color: #e6f4ea;
+            color: #137333;
+            border: 1px solid #ceead6;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="card">
+        <div class="avatar">eC</div>
+        <h2>Realizar un Pedido</h2>
+
+        <form id="orderForm" onsubmit="realizarPedido(event)">
+            <div class="form-group">
+                <label for="cliente">Nombre del Cliente</label>
+                <input type="text" id="cliente" required placeholder="Ingresa tu nombre">
+            </div>
+
+            <div class="form-group">
+                <label for="producto">Producto</label>
+                <select id="producto" required>
+                    <option value="Smartphone Z">Smartphone Z ($800.00)</option>
+                    <option value="Laptop Pro">Laptop Pro ($1200.00)</option>
+                    <option value="Audífonos Bluetooth">Audífonos Bluetooth ($150.00)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="cantidad">Cantidad</label>
+                <input type="number" id="cantidad" min="1" value="1" required>
+            </div>
+
+            <button type="submit">Confirmar Pedido</button>
+        </form>
+
+        <div id="alertMessage" class="alert"></div>
+    </div>
+
+    <script>
+        // -------------------------------------------------------------
+        // CONFIGURACIÓN DE LA URL
+        // Pega el enlace de tu Azure Function dentro de las comillas cuando lo tengas.
+        // -------------------------------------------------------------
+        const AZURE_URL = '';
+
+        const API_URL = AZURE_URL || (
+            window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+                ? 'http://localhost:7071/api/pedidos'
+                : 'https://esperando-url-profesor.azurewebsites.net/api/pedidos'
+        );
+
+        async function realizarPedido(event) {
+            event.preventDefault();
+
+            const alertBox = document.getElementById('alertMessage');
+            alertBox.style.display = 'none';
+
+            // Limpieza de espacios al inicio y al final del nombre
+            const nombreCliente = document.getElementById('cliente').value.trim();
+
+            if (!nombreCliente) {
+                mostrarAlerta('error', 'Por favor, ingresa un nombre válido.');
+                return;
+            }
+
+            // Verificación si no se ha configurado la URL real de Azure
+            if (API_URL.includes('esperando-url-profesor')) {
+                mostrarAlerta('error', 'El frontend está listo. Ingrese la URL de Azure Function en el código.');
+                return;
+            }
+
+            const payload = {
+                cliente: nombreCliente,
+                producto: document.getElementById('producto').value,
+                cantidad: parseInt(document.getElementById('cantidad').value)
+            };
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    mostrarAlerta('success', '¡Pedido realizado con éxito!');
+                    document.getElementById('orderForm').reset();
+                } else {
+                    mostrarAlerta('error', `Error en el servidor: ${response.statusText}`);
+                }
+            } catch (error) {
+                mostrarAlerta('error', `Error de conexión: ${error.message}`);
+            }
+        }
+
+        function mostrarAlerta(tipo, mensaje) {
+            const alertBox = document.getElementById('alertMessage');
+            alertBox.innerText = mensaje;
+            alertBox.className = `alert alert-${tipo}`;
+            alertBox.style.display = 'block';
+        }
+    </script>
+</body>
+
+</html>
