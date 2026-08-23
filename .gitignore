@@ -1,0 +1,16 @@
+# Dependencias
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Archivos temporales y de configuración local de Azure
+local.settings.json
+.vscode/
+
+# Variables de entorno
+.env
+.env.local
+
+# SO y otros
+.DS_Store
+Thumbs.db
